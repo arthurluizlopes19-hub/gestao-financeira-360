@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão Financeira 360° — Gradual & Corin</title>
+<meta name="description" content="Sistema de gestão financeira, contratual e de prestação de contas — versão local">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Dependências externas (requerem internet): Chart.js, SheetJS, jsPDF, jsPDF-AutoTable, PDF-Lib, JSZip, Lucide -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><div class="logo" id="brandLogo">360°</div><div><b>GESTÃO FINANCEIRA 360°</b><small id="brandSub">GRADUAL &amp; CORIN</small></div></div>
+    <nav id="nav"></nav>
+  </aside>
+  <main id="main">
+    <div id="demoBanner" class="banner-demo" style="display:none">MODO DEMONSTRAÇÃO — existem valores fictícios na base. Remova-os em Configurações › Modo demonstração.</div>
+    <div id="memBanner" class="banner-demo" style="display:none;background:#fde4e4;color:#8a1c1c">ARMAZENAMENTO LOCAL BLOQUEADO NESTE AMBIENTE (ex.: pré-visualização) — os dados ficam só em memória e serão perdidos ao fechar. Baixe o arquivo e abra-o diretamente no Chrome ou Edge, ou exporte um backup JSON antes de sair.</div>
+    <header id="top">
+      <button class="btn ic" id="mobtog" title="Menu"><i data-lucide="menu"></i></button>
+      <button class="btn ic" id="colltog" title="Recolher menu"><i data-lucide="panel-left"></i></button>
+      <div class="ttl"><b id="pgTitle"></b><small id="pgSub"></small></div>
+      <div class="gf">
+        <div class="gsearch"><i data-lucide="search"></i><input id="gsearch" placeholder="Pesquisa global ( / )" autocomplete="off"><div id="gres"></div></div>
+        <select id="selEmp" title="Empresa" style="max-width:210px"></select>
+        <select id="selComp" title="Competência" style="max-width:200px"></select>
+        <button class="btn ic" id="bellBtn" title="Notificações" style="position:relative"><i data-lucide="bell"></i><b id="bellBadge" class="tag err" style="position:absolute;top:-6px;right:-6px;padding:0 5px;display:none"></b></button>
+        <button class="btn ic" id="themeBtn" title="Modo claro/escuro"></button>
+      </div>
+    </header>
+    <section id="view"><div class="empty">Carregando…</div></section>
+    <div class="foot"><span id="saveState"></span> · Dados armazenados localmente neste navegador (IndexedDB) · versão local 1.0.0</div>
+  </main>
+</div>
+<div id="toasts"></div>
+<script>
+/*__DATA__*/
+</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

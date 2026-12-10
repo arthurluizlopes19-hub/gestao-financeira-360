@@ -1,0 +1,9 @@
+# Dados pessoais e de clientes — não versionar
+*.xlsx
+*.xls
+*.xlsb
+*.csv
+backup_*.json
+*.pdf
+*.zip
+.DS_Store
