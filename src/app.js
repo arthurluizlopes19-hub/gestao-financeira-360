@@ -2,7 +2,7 @@
 const NAV = [
   ['Visão geral'], ['dashboard', 'Dashboard Executivo', 'layout-dashboard'], ['empresas', 'Empresas', 'building-2'], ['contratos', 'Clientes e Contratos', 'file-signature'],
   ['Financeiro'], ['receber', 'Contas a Receber', 'hand-coins'], ['pagar', 'Contas a Pagar', 'receipt'], ['fluxo', 'Fluxo de Caixa', 'waves'], ['faturamento', 'Faturamento', 'receipt-text'], ['notas', 'Notas Fiscais', 'file-text'],
-  ['Prestação de contas e pessoal'], ['prestacao', 'Prestação de Contas', 'clipboard-check'], ['beneficios', 'Benefícios', 'gift'], ['folha', 'Folha de Pagamento', 'wallet-cards'], ['fgts', 'FGTS', 'landmark'], ['rescisoes', 'Rescisões Trabalhistas', 'user-minus'],
+  ['Prestação de contas e pessoal'], ['prestacao', 'Prestação de Contas', 'clipboard-check'], ['beneficios', 'Benefícios', 'gift'], ['folha', 'Folha de Pagamento', 'wallet-cards'], ['fgts', 'FGTS', 'landmark'], ['dctf', 'DCTFWeb e INSS', 'scroll-text'], ['certidoes', 'Certidões', 'shield-check'], ['rescisoes', 'Rescisões Trabalhistas', 'user-minus'],
   ['Gestão'], ['documentos', 'Gestão de Documentos', 'folder-open'], ['calendario', 'Calendário de Obrigações', 'calendar-days'], ['dre', 'DRE Gerencial', 'calculator'], ['kpis', 'Indicadores de Desempenho', 'gauge'], ['relatorios', 'Relatórios', 'file-bar-chart'], ['planos', 'Plano de Ação', 'target'],
   ['Sistema'], ['notificacoes', 'Central de Notificações', 'bell'], ['configuracoes', 'Configurações', 'settings'], ['backup', 'Backup e Segurança', 'database-backup']
 ];
@@ -59,6 +59,7 @@ function globalSearch(q) {
   S.pagar.filter(p => norm(p.fornecedor + ' ' + p.descricao + ' ' + p.numDoc).includes(q)).forEach(p => add('receipt', 'A pagar · ' + p.fornecedor, p.categoria + ' · ' + fmtComp(p.comp) + ' · ' + fmtBRL(p.valor), 'pagar?id=' + p.id));
   S.documentos.filter(d => norm(d.nome + ' ' + d.categoria).includes(q)).forEach(d => add('file', d.nome, 'Documento · ' + (ctNome(d.contratoId) || empNome(d.empresaId)), 'documentos'));
   S.planos.filter(p => norm(p.problema + ' ' + p.oque + ' ' + p.quem).includes(q)).forEach(p => add('target', p.oque || p.problema, 'Plano de ação · ' + (p.status || ''), 'planos?id=' + p.id));
+  S.certidoes.filter(c => norm(c.tipo + ' ' + c.numero).includes(q)).forEach(c => add('shield-check', c.tipo, empNome(c.empresaId) + ' · validade ' + fmtDate(c.validade), 'certidoes?id=' + c.id));
   NAV.filter(n => n.length > 1 && norm(n[1]).includes(q)).forEach(n => add(n[2], n[1], 'Módulo', n[0]));
   box.innerHTML = out.join('') || '<div class="empty small">Nenhum resultado.</div>'; box.style.display = 'block'; refreshIcons(box);
 }

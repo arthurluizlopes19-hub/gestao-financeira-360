@@ -96,6 +96,12 @@ function rateioDlg(p) {
     p.rateio = rows; await save('pagar', p, { desc: 'Rateio definido (' + rows.length + ' contratos)' }); m.close(); toast('Rateio salvo.', 'ok'); render();
   };
 }
+function vincCertDlg(c) {
+  const sel = new Set(c.contratos || []);
+  const list = S.contratos.filter(x => !x.arquivado && (!c.empresaId || x.empresaId === c.empresaId || sel.has(x.id)));
+  const m = modal({ title: 'Vincular certidão a contratos', ic: 'link', body: `<p class="small muted">Sem seleção, a certidão vale para todos os contratos da empresa (${esc(empNome(c.empresaId))}). A mesma certidão vigente é reutilizada, evitando duplicidade documental.</p>${list.length ? list.map(x => `<label class="row" style="padding:4px 0"><input type="checkbox" value="${x.id}" ${sel.has(x.id) ? 'checked' : ''}> ${esc(x.nome)}</label>`).join('') : '<div class="empty">Nenhum contrato atribuído a esta empresa.</div>'}`, foot: `<button class="btn" data-x>Cancelar</button><button class="btn p" id="vcok">Salvar</button>` });
+  $('#vcok', m.el).onclick = async () => { c.contratos = $$('input[type=checkbox]:checked', m.el).map(i => i.value); await save('certidoes', c, { desc: 'Vínculos da certidão ' + c.tipo }); m.close(); render(); };
+}
 /* ---------- Documentos ---------- */
 async function addDocumento(file, meta) {
   const fileId = await putFile(file, file.name);
@@ -164,7 +170,19 @@ async function refletirChecklist(tipo, r) {
   if (tipo === 'beneficio') { const c = MAP[r.tipo]; regras = [[c[0], !!r.dataPedido], [c[1], !!r.boleto], [c[2], !!r.dataPagamento]]; contratos = [r.contratoId]; motivo = 'Benefício ' + r.tipo; }
   if (tipo === 'folha') { regras = [['1.1', ['Concluído', 'Enviado'].includes(r.status)], ['1.2', r.holerites === 'Concluído'], ['1.3', !!r.dataPagamento]]; contratos = [r.contratoId]; motivo = 'Folha de pagamento'; }
   if (tipo === 'fgts') { if (!r.ano) return toast('Informe o ano do lançamento de FGTS para vinculá-lo a uma competência.', 'warn'); comp = r.ano + '-' + pad(r.mes); regras = [['3.1', !!r.relatorio], ['3.2', !!r.guia], ['3.3', !!r.comprovante || !!r.dataPagamento]]; contratos = [r.contratoId]; motivo = 'Controle de FGTS'; }
+  if (tipo === 'dctf') { regras = [['6.1', r.declaracao === 'Concluído'], ['6.2', r.recibo === 'Concluído'], ['6.3', r.resumoCreditos === 'Concluído'], ['6.4', r.resumoDebitos === 'Concluído']]; contratos = S.contratos.filter(c => c.empresaId === r.empresaId && !c.arquivado).map(c => c.id); motivo = 'DCTFWeb ' + empNome(r.empresaId); if (!contratos.length) return toast('Nenhum contrato atribuído à empresa ' + empNome(r.empresaId) + '.', 'warn'); }
   if (tipo === 'rescisao') { regras = [['8.1', r.trct], ['8.2', r.compPag], ['8.3', r.aviso], ['8.4', r.carta], ['8.5', r.guiaFgts], ['8.6', r.relFgts], ['8.7', r.compFgts]].map(([k, v]) => [k, v === 'Concluído']); contratos = [r.contratoId]; motivo = 'Rescisão ' + r.colaborador; }
+  if (tipo === 'certidao') {
+    const code = { 'FGTS (CRF)': '5.1', 'Federal (CND)': '5.2', 'Trabalhista (CNDT)': '5.3', 'Municipal': '5.4' }[r.tipo];
+    if (!code) return toast('Este tipo de certidão não corresponde a um item padrão do checklist.', 'warn');
+    const cts = r.contratos && r.contratos.length ? r.contratos : S.contratos.filter(c => c.empresaId === r.empresaId).map(c => c.id);
+    let n = 0;
+    for (const p of S.prestacoes.filter(p => cts.includes(p.contratoId) && p.envioStatus !== 'Enviado' && !compFechada(p.comp))) {
+      const lim = CALC.prest(p).limite; if (!lim || lim > r.validade || (r.emissao && r.emissao > lim)) continue;
+      const it = p.itens.find(i => i.code === code); if (it && it.status !== 'ok' && it.status !== 'na') { await setItem(p, it, 'ok', 'Certidão ' + r.tipo + ' válida até ' + fmtDate(r.validade), r.anexos); await save('prestacoes', p, { desc: 'Certidão aplicada ' + ctNome(p.contratoId) }); n++; }
+    }
+    return toast(n ? `Certidão aplicada a ${n} checklist(s) não enviado(s) com prazo dentro da validade.` : 'Nenhum checklist elegível (gere as competências e verifique os prazos).', n ? 'ok' : 'warn', 5000);
+  }
   if (!comp) return toast('Competência não informada.', 'warn');
   let n = 0, criados = 0;
   for (const cid of contratos) {
