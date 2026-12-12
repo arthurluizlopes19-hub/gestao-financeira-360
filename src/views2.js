@@ -4,8 +4,6 @@ V.pagar = h => crudView('pagar', h);
 V.notas = h => { h.innerHTML = `<div class="card" style="margin-bottom:12px;border-left:4px solid var(--info)" class="small">${icon('info')} Controle documental de notas fiscais. A emissão fiscal oficial depende de integração com o emissor da prefeitura/serviço autorizado — sem essa integração, o sistema registra e acompanha as notas emitidas externamente (anexe PDF e XML).</div><div id="nfh"></div>`; crudView('notas', $('#nfh', h)); };
 V.beneficios = h => crudView('beneficios', h);
 V.folha = h => crudView('folha', h);
-V.dctf = h => crudView('dctf', h);
-V.certidoes = h => crudView('certidoes', h);
 V.rescisoes = h => crudView('rescisoes', h);
 V.planos = h => crudView('planos', h);
 
@@ -175,7 +173,7 @@ V.documentos = host => {
 async function excluirDoc(id) {
   const d = S.documentos.find(x => x.id === id); if (!d) return;
   for (const v of d.versoes || [{ fileId: d.fileId }]) await DB.del('files', v.fileId);
-  for (const st of ['receber', 'pagar', 'notas', 'beneficios', 'folha', 'fgts', 'dctf', 'certidoes', 'rescisoes', 'planos']) for (const r of S[st].filter(r => (r.anexos || []).includes(id))) { r.anexos = r.anexos.filter(x => x !== id); await save(st, r, { silent: true }); }
+  for (const st of ['receber', 'pagar', 'notas', 'beneficios', 'folha', 'fgts', 'rescisoes', 'planos']) for (const r of S[st].filter(r => (r.anexos || []).includes(id))) { r.anexos = r.anexos.filter(x => x !== id); await save(st, r, { silent: true }); }
   for (const p of S.prestacoes.filter(p => p.itens.some(i => (i.anexos || []).includes(id)) || (p.comprovanteEnvio || []).includes(id))) { p.itens.forEach(i => i.anexos = (i.anexos || []).filter(x => x !== id)); p.comprovanteEnvio = (p.comprovanteEnvio || []).filter(x => x !== id); await save('prestacoes', p, { silent: true }); }
   await removeRec('documentos', id, 'Documento excluído: ' + d.nome); toast('Documento excluído.', 'ok'); render();
 }

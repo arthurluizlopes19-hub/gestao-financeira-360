@@ -17,8 +17,6 @@ V.dashboard = host => {
   const pre = S.prestacoes.filter(p => F(p) && inP(p)).map(p => CALC.prest(p));
   const ben = S.beneficios.filter(b => F(b) && inP(b));
   const fg = S.fgts.filter(f => F(f) && P.includes(f.comp));
-  const dc = S.dctf.filter(d => (!UI.empresa || d.empresaId === UI.empresa) && inP(d));
-  const certs = S.certidoes.filter(c => !UI.empresa || c.empresaId === UI.empresa).map(CALC.cert);
   const dr = dre({ comps: P, contratoId: D.ct, agrupar: 'total' }).TOTAL || { resultado: 0, margem: null, liquida: 0 };
   const prev = sum(rec, 'liquido'), receb = sum(rec, 'recebido'), atr = sum(rec.filter(x => x.st === 'Em atraso'), 'saldo'), pago = sum(pag, 'pago');
   const ativos = S.contratos.filter(c => !c.arquivado && (c.status || 'Ativo') === 'Ativo' && (!UI.empresa || c.empresaId === UI.empresa) && (!D.ct || c.id === D.ct)).length;
@@ -45,8 +43,7 @@ V.dashboard = host => {
     ['Prestações atrasadas', pre.filter(x => x.cor === 'err').length, 'clipboard-x', 'var(--err)', '', 'prestacao'],
     ['Benefícios processados', `${ben.filter(b => ['Concluído', 'Enviado'].includes(b.status)).length}/${ben.length}`, 'gift', 'var(--verde)', '', 'beneficios'],
     ['FGTS regularizados', `${fg.filter(f => ['Concluído', 'Enviado'].includes(f.status)).length}/${fg.length}`, 'landmark', 'var(--navy)', S.fgts.some(f => !f.ano) ? 'Há registros sem ano informado' : '', 'fgts'],
-    ['Obrigações fiscais pendentes', dc.filter(d => !['Concluído', 'Enviado', 'Não aplicável'].includes(d.status)).length + fg.filter(f => !['Concluído', 'Enviado', 'Não aplicável'].includes(f.status)).length, 'scroll-text', 'var(--err)', 'DCTFWeb/INSS + FGTS', 'dctf'],
-    ['Certidões a vencer', certs.filter(c => c.st === 'Próxima do vencimento').length, 'shield-alert', 'var(--warn)', certs.filter(c => c.st === 'Vencida').length + ' vencida(s)', 'certidoes']
+    ['FGTS pendentes', fg.filter(f => !['Concluído', 'Enviado', 'Não aplicável'].includes(f.status)).length, 'scroll-text', 'var(--err)', '', 'fgts']
   ])}</div>
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h3>${icon('bar-chart-3')} Receitas × despesas</h3><div class="chart-box"><canvas id="c1"></canvas></div></div>
@@ -98,10 +95,10 @@ V.empresas = host => {
     const cts = S.contratos.filter(c => c.empresaId === e.id && !c.arquivado);
     const inP = r => !per || per.includes(r.comp);
     const rec = sum(S.receber.filter(r => recEmp(r) === e.id && inP(r)), r => CALC.rec(r).recebido), des = sum(S.pagar.filter(p => recEmp(p) === e.id && inP(p)), p => CALC.pag(p).pago);
-    const obr = S.dctf.filter(d => d.empresaId === e.id && !['Concluído', 'Enviado', 'Não aplicável'].includes(d.status)).length + S.certidoes.filter(c => c.empresaId === e.id && CALC.cert(c).st !== 'Válida').length;
+    const obr = S.fgts.filter(f => recEmp(f) === e.id && ['Pendente', 'Atrasado'].includes(f.status)).length;
     const d = dre({ comps: per || [...new Set(S.receber.map(r => r.comp))], empresaId: e.id, agrupar: 'total' }).TOTAL;
     return `<div class="card"><div class="row" style="align-items:flex-start;gap:12px"><div class="emp-logo" style="background:${esc(e.cor || '#13284b')}">${e.logo ? `<img src="${e.logo}" alt="">` : esc((e.nomeFantasia || e.razaoSocial || '?').slice(0, 2).toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(e.razaoSocial)}</b><div class="small muted">${esc(e.nomeFantasia || '')} · CNPJ ${esc(e.cnpj || 'pendente')}</div><div style="margin-top:4px">${tag(e.status || 'Ativo')}</div></div></div>
-    <dl class="kv" style="margin-top:12px"><dt>Responsável</dt><dd>${esc(e.responsavel || '—')}</dd><dt>Contatos</dt><dd>${esc([e.telefone, e.email].filter(Boolean).join(' · ') || '—')}</dd><dt>Endereço</dt><dd>${esc(e.endereco || '—')}</dd><dt>Contratos vinculados</dt><dd><a href="#/contratos" data-fe="${e.id}">${cts.length}</a></dd><dt>Receitas recebidas${per ? ' (' + fmtComp(per[0]) + ')' : ''}</dt><dd>${fmtBRL(rec)}</dd><dt>Despesas pagas</dt><dd>${fmtBRL(des)}</dd><dt>Margem operacional</dt><dd>${fmtPct(d ? d.margem : null)}</dd><dt>Obrigações/certidões pendentes</dt><dd>${obr ? `<span class="tag warn">${obr}</span>` : '<span class="tag ok">0</span>'}</dd></dl>
+    <dl class="kv" style="margin-top:12px"><dt>Responsável</dt><dd>${esc(e.responsavel || '—')}</dd><dt>Contatos</dt><dd>${esc([e.telefone, e.email].filter(Boolean).join(' · ') || '—')}</dd><dt>Endereço</dt><dd>${esc(e.endereco || '—')}</dd><dt>Contratos vinculados</dt><dd><a href="#/contratos" data-fe="${e.id}">${cts.length}</a></dd><dt>Receitas recebidas${per ? ' (' + fmtComp(per[0]) + ')' : ''}</dt><dd>${fmtBRL(rec)}</dd><dt>Despesas pagas</dt><dd>${fmtBRL(des)}</dd><dt>Margem operacional</dt><dd>${fmtPct(d ? d.margem : null)}</dd><dt>FGTS pendentes</dt><dd>${obr ? `<span class="tag warn">${obr}</span>` : '<span class="tag ok">0</span>'}</dd></dl>
     <div class="row" style="margin-top:12px"><button class="btn sm" data-ee="${e.id}">${icon('pencil')} Editar</button><button class="btn sm" data-ef="${e.id}">${icon('filter')} Filtrar sistema</button><button class="btn sm d" data-ed="${e.id}">${icon('trash-2')}</button></div></div>`;
   }).join('')}</div>`;
   $('#eNew').onclick = () => empForm({});

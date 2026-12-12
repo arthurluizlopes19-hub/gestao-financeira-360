@@ -1,6 +1,6 @@
 # Gestão Financeira 360° — Gradual & Corin
 
-Sistema web de gestão financeira, contratual, fiscal, trabalhista e de **prestação de contas** dos contratos da Gradual Terceirização e da Corin (Vigilância Patrimonial / Apoio e Serviços). Substitui o controle manual feito na planilha *CHECKLIST PRESTAÇÃO DE CONTAS*.
+Sistema web de gestão financeira, contratual, trabalhista e de **prestação de contas** dos contratos da Gradual Terceirização e da Corin (Vigilância Patrimonial / Apoio e Serviços). Substitui o controle manual feito na planilha *CHECKLIST PRESTAÇÃO DE CONTAS*.
 
 Arquivo único (`index.html`), executado no navegador, sem instalação.
 
@@ -11,13 +11,13 @@ Arquivo único (`index.html`), executado no navegador, sem instalação.
 3. Em **Clientes e Contratos › Conferência**, atribua a empresa a cada contrato e confirme nomes semelhantes como distintos ou unifique.
 4. Complete o cadastro dos contratos (CNPJ, valor mensal, dias de faturamento e vencimento, prazos) e ajuste **Regras e checklist** de cada cliente.
 5. **Abra a competência** do mês: checklists e controle mensal são gerados a partir dos modelos, sem copiar status nem pagamentos.
-6. Registre notas fiscais, contas a receber e a pagar, benefícios, folha, FGTS, DCTFWeb/INSS, certidões e rescisões. O botão de checklist desses módulos reflete os documentos na prestação de contas.
+6. Registre notas fiscais, contas a receber e a pagar, benefícios, folha, FGTS e rescisões. O botão de checklist desses módulos reflete os documentos na prestação de contas.
 7. Marque os itens do checklist, anexe arquivos, gere o PDF ou o pacote documental e registre o envio com comprovante.
 8. Acompanhe Dashboard, KPIs, DRE, Fluxo de Caixa, Calendário e Notificações. Exporte relatórios (Excel, CSV, PDF) e faça **backup JSON** periodicamente.
 
 ## Módulos
 
-Dashboard Executivo · Empresas · Clientes e Contratos · Contas a Receber · Contas a Pagar · Fluxo de Caixa · Faturamento · Notas Fiscais · Prestação de Contas (acompanhamento, controle geral mensal, checklist por contrato) · Benefícios · Folha de Pagamento · FGTS · DCTFWeb e INSS · Certidões · Rescisões Trabalhistas · Gestão de Documentos · Calendário de Obrigações · DRE Gerencial · Indicadores de Desempenho · Relatórios · Plano de Ação (5W2H) · Central de Notificações · Configurações · Backup e Segurança.
+Dashboard Executivo · Empresas · Clientes e Contratos · Contas a Receber · Contas a Pagar · Fluxo de Caixa · Faturamento · Notas Fiscais · Prestação de Contas (acompanhamento, controle geral mensal, checklist por contrato) · Benefícios · Folha de Pagamento · FGTS · Rescisões Trabalhistas · Gestão de Documentos · Calendário de Obrigações · DRE Gerencial · Indicadores de Desempenho · Relatórios · Plano de Ação (5W2H) · Central de Notificações · Configurações · Backup e Segurança.
 
 ## Regras de importação
 

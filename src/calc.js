@@ -31,12 +31,6 @@ const CALC = {
     return { valor, pago, saldo, st, ultimo };
   },
   nf(n) { const ret = ['iss', 'inss', 'irrf', 'pis', 'cofins', 'csll'].reduce((a, k) => a + num(n[k]), 0); return { ret: round2(ret), liquido: round2(num(n.valorBruto) - ret) }; },
-  cert(c) {
-    if (!c.validade) return { dias: null, st: 'Sem validade' };
-    const d = daysBetween(today(), c.validade);
-    const lim = Math.max(...(cfg().alertasCert || [30]));
-    return { dias: d, st: d < 0 ? 'Vencida' : d <= lim ? 'Próxima do vencimento' : 'Válida' };
-  },
   benef(b) { const tot = has(b.valorTotal) && b.valorTotal !== null ? num(b.valorTotal) : round2(num(b.qtdColab) * num(b.valorUnit) * (has(b.dias) ? num(b.dias) : 1)); return { total: tot }; },
   /* Prestação de contas */
   prazoPrest(contrato, comp) {
@@ -139,17 +133,15 @@ function saldoConta(conta, ate = '9999-12-31') {
   return round2(s);
 }
 /* ---------- Eventos do calendário ---------- */
-const EV_CAT = { fatura: ['Vencimento de faturas', '#2563eb'], pagar: ['Contas a pagar', '#dc2626'], prest: ['Prestação de contas', '#0e7c4a'], fiscal: ['Obrigações fiscais', '#7c3aed'], benef: ['Benefícios', '#d4a106'], salario: ['Salários', '#ea580c'], cert: ['Certidões', '#0891b2'], renov: ['Renovação contratual', '#13284b'], reaj: ['Reajuste contratual', '#db2777'], plano: ['Plano de ação', '#64748b'] };
+const EV_CAT = { fatura: ['Vencimento de faturas', '#2563eb'], pagar: ['Contas a pagar', '#dc2626'], prest: ['Prestação de contas', '#0e7c4a'], fiscal: ['Obrigações fiscais', '#7c3aed'], benef: ['Benefícios', '#d4a106'], salario: ['Salários', '#ea580c'], renov: ['Renovação contratual', '#13284b'], reaj: ['Reajuste contratual', '#db2777'], plano: ['Plano de ação', '#64748b'] };
 function eventos() {
   const ev = []; const add = (data, cat, txt, go, eid) => { if (data && (!UI.empresa || !eid || eid === UI.empresa)) ev.push({ data: String(data).slice(0, 10), cat, txt, go }); };
   S.receber.forEach(r => { const c = CALC.rec(r); if (c.st !== 'Cancelado') add(r.vencimento, 'fatura', `${c.st === 'Recebido' ? '✓ ' : ''}Fatura ${ctNome(r.contratoId)} ${fmtBRL(c.liquido)}`, `receber?id=${r.id}`, recEmp(r)); });
   S.pagar.forEach(p => { const c = CALC.pag(p); if (c.st !== 'Cancelado') add(p.vencimento, ['FGTS', 'INSS', 'Tributos'].includes(p.categoria) ? 'fiscal' : p.categoria === 'Salários' ? 'salario' : 'pagar', `${c.st === 'Pago' ? '✓ ' : ''}${p.categoria}: ${p.fornecedor || p.descricao || ''} ${fmtBRL(c.valor)}`, `pagar?id=${p.id}`, recEmp(p)); });
   S.prestacoes.forEach(p => { const c = CALC.prest(p); if (c.limite) add(c.limite, 'prest', `${c.enviado ? '✓ ' : ''}Prest. contas ${ctNome(p.contratoId)} (${fmtComp(p.comp)})`, `prestacao?ct=${p.contratoId}&comp=${p.comp}`, recEmp(p)); });
-  S.dctf.forEach(d => add(d.prazo, 'fiscal', `DCTFWeb/INSS ${fmtComp(d.comp)} ${empNome(d.empresaId)}`, `dctf?id=${d.id}`, d.empresaId));
   S.fgts.forEach(f => { if (f.vencimento) add(f.vencimento, 'fiscal', `FGTS ${ctNome(f.contratoId)}`, `fgts`, recEmp(f)); });
   S.beneficios.forEach(b => { add(b.vencimento, 'benef', `${b.tipo} ${ctNome(b.contratoId)} (venc.)`, `beneficios?id=${b.id}`, recEmp(b)); add(b.dataDisponibilizacao, 'benef', `${b.tipo} disponibilização ${ctNome(b.contratoId)}`, `beneficios?id=${b.id}`, recEmp(b)); });
   S.folha.forEach(f => add(f.dataPagamento || f.previsaoPagamento, 'salario', `Salários ${ctNome(f.contratoId)} ${fmtComp(f.comp)}`, `folha?id=${f.id}`, recEmp(f)));
-  S.certidoes.forEach(c => add(c.validade, 'cert', `Certidão ${c.tipo} ${empNome(c.empresaId)} vence`, `certidoes?id=${c.id}`, c.empresaId));
   S.contratos.filter(c => !c.arquivado).forEach(c => { add(c.dataFim, 'renov', `Encerramento/renovação ${c.nome}`, `contratos?id=${c.id}`, c.empresaId); if (c.dataBase) { const y = today().slice(0, 4); const db = c.dataBase.length === 5 ? y + '-' + c.dataBase : y + c.dataBase.slice(4); add(db, 'reaj', `Data-base reajuste ${c.nome}`, `contratos?id=${c.id}`, c.empresaId); } });
   S.planos.forEach(p => { if (p.status !== 'Concluído') add(p.prazo, 'plano', `Plano: ${p.oque || p.problema}`, `planos?id=${p.id}`, recEmp(p)); });
   return ev;
@@ -169,7 +161,6 @@ function notificacoes() {
   S.pagar.forEach(p => { if (UI.empresa && recEmp(p) !== UI.empresa) return; const c = CALC.pag(p); if (c.st === 'A vencer' || c.st === 'Parcial') { const d = daysBetween(t, p.vencimento); if (d >= 0 && d <= C.alertaConta) push('cp-' + p.id + p.vencimento, 'warn', 'Conta próxima do vencimento', `${p.categoria} · ${p.fornecedor || ''} · ${fmtBRL(c.saldo)} vence ${fmtDate(p.vencimento)}`, `pagar?id=${p.id}`, p.vencimento); } if (c.st === 'Vencido') push('cv-' + p.id, 'err', 'Conta a pagar vencida', `${p.categoria} · ${p.fornecedor || ''} · ${fmtBRL(c.saldo)} venceu ${fmtDate(p.vencimento)}`, `pagar?id=${p.id}`, p.vencimento); });
   S.beneficios.forEach(b => { if (UI.empresa && recEmp(b) !== UI.empresa) return; if (!['Concluído', 'Enviado', 'Não aplicável'].includes(b.status) && !b.dataPagamento) { const d = b.vencimento ? daysBetween(t, b.vencimento) : null; if (d === null || d <= C.alertaBenef) push('bn-' + b.id + (b.vencimento || ''), d !== null && d < 0 ? 'err' : 'warn', 'Benefício pendente', `${b.tipo} · ${ctNome(b.contratoId)} · ${fmtComp(b.comp)}${b.vencimento ? ' · venc. ' + fmtDate(b.vencimento) : ''}`, `beneficios?id=${b.id}`, b.vencimento || ''); } });
   S.fgts.forEach(f => { if (UI.empresa && recEmp(f) !== UI.empresa) return; if (['Pendente', 'Atrasado'].includes(f.status) || (f.vencimento && f.vencimento < t && !f.dataPagamento && !['Concluído', 'Enviado', 'Não aplicável'].includes(f.status))) push('fg-' + f.id, f.status === 'Atrasado' || (f.vencimento && f.vencimento < t) ? 'err' : 'warn', 'FGTS pendente', `${ctNome(f.contratoId)} · ${f.ano ? MES3[f.mes - 1] + '/' + f.ano : MES3[f.mes - 1] + ' (ano não informado)'}`, `fgts`, f.vencimento || ''); });
-  S.certidoes.forEach(c => { if (UI.empresa && c.empresaId !== UI.empresa) return; const k = CALC.cert(c); if (k.dias === null) return; if (k.dias < 0) push('ce-' + c.id + c.validade, 'err', 'Certidão vencida', `${c.tipo} · ${empNome(c.empresaId)} · venceu em ${fmtDate(c.validade)}`, `certidoes?id=${c.id}`, c.validade); else { const lim = (C.alertasCert || []).filter(a => k.dias <= a).sort((a, b) => a - b)[0]; if (lim !== undefined) push('cw-' + c.id + c.validade + lim, k.dias <= 7 ? 'err' : 'warn', 'Certidão próxima do vencimento', `${c.tipo} · ${empNome(c.empresaId)} · vence em ${k.dias} dia(s) (${fmtDate(c.validade)}) · alerta de ${lim} dias`, `certidoes?id=${c.id}`, c.validade); } });
   S.contratos.forEach(c => { if (c.arquivado || !c.dataFim || (UI.empresa && c.empresaId !== UI.empresa)) return; const d = daysBetween(t, c.dataFim); if (d >= 0 && d <= C.alertaContrato) push('ct-' + c.id + c.dataFim, 'warn', 'Contrato próximo do encerramento', `${c.nome} encerra em ${fmtDate(c.dataFim)} (${d} dia(s))`, `contratos?id=${c.id}`, c.dataFim); });
   S.planos.forEach(p => { if (UI.empresa && recEmp(p) !== UI.empresa) return; if (p.status !== 'Concluído' && p.status !== 'Cancelado' && p.prazo && p.prazo < t) push('pl-' + p.id + p.prazo, 'err', 'Plano de ação atrasado', `${p.oque || p.problema} · resp. ${p.quem || '—'} · prazo ${fmtDate(p.prazo)}`, `planos?id=${p.id}`, p.prazo); });
   return out.sort((a, b) => (a.lida - b.lida) || (a.nivel === b.nivel ? 0 : a.nivel === 'err' ? -1 : 1) || String(a.data).localeCompare(String(b.data)));

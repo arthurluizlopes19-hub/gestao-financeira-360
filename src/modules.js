@@ -2,7 +2,6 @@
 const FORMAS = ['Boleto', 'PIX', 'Transferência', 'Depósito', 'Débito automático', 'Dinheiro', 'Cartão', 'Outro'];
 const CAT_PAGAR = ['Salários', 'Vale-alimentação', 'Vale-transporte', 'Cesta básica', 'FGTS', 'INSS', 'Rescisões trabalhistas', 'Tributos', 'Uniformes', 'EPIs', 'Materiais de limpeza', 'Equipamentos', 'Combustível', 'Manutenção', 'Fornecedores', 'Serviços terceirizados', 'Despesas administrativas', 'Outras despesas'];
 const TIPOS_BENEF = ['VA', 'Cesta básica', 'VT', 'Ticket', 'VEM'];
-const TIPOS_CERT = ['FGTS (CRF)', 'Federal (CND)', 'Trabalhista (CNDT)', 'Municipal', 'Estadual', 'Outra'];
 const DOC_ST = ['Pendente', 'Concluído', 'Não aplicável'];
 const fEmp = { k: 'empresaId', l: 'Empresa', t: 'empresa', w: 'w4', def: () => UI.empresa };
 const fCt = (req = true) => ({ k: 'contratoId', l: 'Contrato / posto', t: 'contrato', w: 'w4', req });
@@ -153,28 +152,6 @@ const MODS = {
     onAct: (a, r) => { if (a === 'anexo') anexosDlg('fgts', r, { categoria: 'FGTS' }); if (a === 'ck') refletirChecklist('fgts', r); },
     beforeSave: (o) => { if (!o.empresaId && o.contratoId) o.empresaId = (ct(o.contratoId) || {}).empresaId || ''; o.mes = +o.mes; o.comp = o.ano ? o.ano + '-' + pad(o.mes) : ''; }
   },
-  dctf: {
-    titulo: 'DCTFWeb e INSS', store: 'dctf', icon: 'landmark', novo: 'Nova competência DCTFWeb',
-    fields: [{ k: 'empresaId', l: 'Empresa responsável', t: 'empresa', req: true, w: 'w4', def: () => UI.empresa }, fComp, { k: 'prazo', l: 'Prazo', t: 'date', w: 'w3' }, { k: 'valor', l: 'Valor', t: 'money', min: 0, w: 'w2' },
-      { k: 'declaracao', l: 'Declaração completa', t: 'select', opts: DOC_ST, w: 'w3' }, { k: 'recibo', l: 'Recibo de transmissão', t: 'select', opts: DOC_ST, w: 'w3' }, { k: 'resumoCreditos', l: 'Resumo de créditos', t: 'select', opts: DOC_ST, w: 'w3' }, { k: 'resumoDebitos', l: 'Resumo de débitos', t: 'select', opts: DOC_ST, w: 'w3' },
-      { k: 'guia', l: 'Guia de pagamento (DARF)', t: 'select', opts: DOC_ST, w: 'w3' }, { k: 'comprovante', l: 'Comprovante de pagamento', t: 'select', opts: DOC_ST, w: 'w3' }, { k: 'dataTransmissao', l: 'Data de transmissão', t: 'date', w: 'w3' }, { k: 'dataPagamento', l: 'Data de pagamento', t: 'date', w: 'w3' },
-      { k: 'status', l: 'Status', t: 'select', opts: STATUS8, def: 'Não iniciado', w: 'w3' }, { k: 'obs', l: 'Observações', t: 'textarea', w: 'w9' }],
-    cols: [empCol, compCol, mCol('valor', 'Valor'), stCol('declaracao', 'Declaração'), stCol('recibo', 'Recibo'), stCol('resumoCreditos', 'Créditos'), stCol('resumoDebitos', 'Débitos'), stCol('guia', 'Guia'), stCol('comprovante', 'Comprov.'), dCol('prazo', 'Prazo'), stCol()],
-    filtros: [{ k: 'status', l: 'Status', opts: STATUS8, get: r => r.status }],
-    actions: r => `<button class="btn sm" data-act="anexo">${icon('paperclip')}</button><button class="btn sm" data-act="ck" title="Refletir nos checklists dos contratos da empresa">${icon('list-checks')}</button>`,
-    onAct: (a, r) => { if (a === 'anexo') anexosDlg('dctf', r, { categoria: 'DCTFWeb / INSS' }); if (a === 'ck') refletirChecklist('dctf', r); },
-    kpis: rows => [['Regularizadas', rows.filter(r => ['Concluído', 'Enviado'].includes(r.status)).length, 'check-circle', 'var(--ok)'], ['Pendentes', rows.filter(r => !['Concluído', 'Enviado', 'Não aplicável'].includes(r.status)).length, 'clock', 'var(--warn)'], ['Valor total', fmtBRL(sum(rows, 'valor')), 'banknote', 'var(--navy)']]
-  },
-  certidoes: {
-    titulo: 'Certidões', store: 'certidoes', icon: 'shield-check', noComp: true, novo: 'Nova certidão',
-    fields: [{ k: 'empresaId', l: 'Empresa', t: 'empresa', req: true, w: 'w4', def: () => UI.empresa }, { k: 'tipo', l: 'Tipo de certidão', t: 'select', opts: TIPOS_CERT, req: true, w: 'w4' }, { k: 'numero', l: 'Número / código de controle', w: 'w4' },
-      { k: 'emissao', l: 'Data de emissão', t: 'date', w: 'w4' }, { k: 'validade', l: 'Data de validade', t: 'date', req: true, w: 'w4', valid: (v, o) => o.emissao && v && v < o.emissao ? 'Validade anterior à emissão.' : '' }, { k: 'resp', l: 'Responsável', t: 'resp', w: 'w4' }, { k: 'obs', l: 'Observações', t: 'textarea', w: 'w12' }],
-    cols: [empCol, { k: 'tipo', l: 'Certidão', f: r => `<b>${esc(r.tipo)}</b>` }, { k: 'numero', l: 'Número' }, dCol('emissao', 'Emissão'), dCol('validade', 'Validade'), { k: 'dias', l: 'Dias restantes', num: true, f: r => { const c = CALC.cert(r); return c.dias === null ? '—' : `<b style="color:${c.dias < 0 ? 'var(--err)' : c.dias <= 15 ? '#c08a00' : 'inherit'}">${c.dias}</b>`; }, v: r => CALC.cert(r).dias, x: r => CALC.cert(r).dias }, { k: 'vinc', l: 'Contratos vinculados', f: r => r.contratos && r.contratos.length ? `${r.contratos.length} contrato(s)` : '<span class="muted">Todos da empresa</span>', x: r => (r.contratos || []).map(ctNome).join('; ') || 'Todos da empresa' }, { k: 'arq', l: 'Arquivo', f: r => r.anexos && r.anexos.length ? icon('paperclip') : '—' }, { k: 'resp', l: 'Resp.' }, stCol('st', 'Status', r => CALC.cert(r).st)],
-    filtros: [{ k: 'st', l: 'Status', opts: ['Válida', 'Próxima do vencimento', 'Vencida'], get: r => CALC.cert(r).st }, { k: 'tipo', l: 'Tipo', opts: TIPOS_CERT, get: r => r.tipo }],
-    actions: r => `<button class="btn sm" data-act="anexo" title="Arquivo">${icon('paperclip')}</button><button class="btn sm" data-act="vinc" title="Vincular contratos">${icon('link')}</button><button class="btn sm" data-act="ck" title="Aplicar aos checklists">${icon('list-checks')}</button>`,
-    onAct: (a, r) => { if (a === 'anexo') anexosDlg('certidoes', r, { categoria: 'Certidões' }); if (a === 'vinc') vincCertDlg(r); if (a === 'ck') refletirChecklist('certidao', r); },
-    kpis: rows => { const c = rows.map(CALC.cert); return [['Válidas', c.filter(x => x.st === 'Válida').length, 'shield-check', 'var(--ok)'], ['Próximas do vencimento', c.filter(x => x.st === 'Próxima do vencimento').length, 'shield-alert', 'var(--warn)'], ['Vencidas', c.filter(x => x.st === 'Vencida').length, 'shield-x', 'var(--err)']]; }
-  },
   rescisoes: {
     titulo: 'Rescisões Trabalhistas', store: 'rescisoes', icon: 'user-minus', novo: 'Nova rescisão',
     fields: [fEmp, fCt(), fComp, { k: 'colaborador', l: 'Colaborador', req: true, w: 'w6' }, { k: 'tipo', l: 'Tipo de desligamento', t: 'select', opts: ['Pedido de demissão', 'Dispensa sem justa causa', 'Dispensa por justa causa', 'Término de contrato', 'Acordo entre as partes'], w: 'w6' },
@@ -210,7 +187,7 @@ function camposPendentes(c) {
 function crudView(key, host, opt = {}) {
   const M = MODS[key];
   const F = UI.f[key] = UI.f[key] || {};
-  const base = () => S[M.store].filter(r => (M.store === 'certidoes' || M.store === 'dctf' ? (!UI.empresa || r.empresaId === UI.empresa) : matchEmp(r))).filter(r => M.noComp || matchComp(r)).filter(r => !opt.filter || opt.filter(r));
+  const base = () => S[M.store].filter(r => matchEmp(r)).filter(r => M.noComp || matchComp(r)).filter(r => !opt.filter || opt.filter(r));
   const filtrar = () => {
     let rows = base();
     if (F.ct) rows = rows.filter(r => r.contratoId === F.ct || (r.rateio || []).some(x => x.contratoId === F.ct) || (key === 'contratos' && r.id === F.ct));
@@ -221,7 +198,7 @@ function crudView(key, host, opt = {}) {
   };
   host.innerHTML = `${opt.hideKpis ? '' : '<div class="kpis" id="ck_kpis" style="margin-bottom:14px"></div>'}
   <div class="toolbar"><div class="gsearch"><i data-lucide="search"></i><input id="ck_q" placeholder="Buscar…" value="${esc(F.q || '')}"></div>
-  ${key !== 'contratos' && M.store !== 'certidoes' && M.store !== 'dctf' ? `<select id="ck_ct" style="max-width:230px">${optList(ctOpts('Todos os contratos', true), F.ct)}</select>` : ''}
+  ${key !== 'contratos' ? `<select id="ck_ct" style="max-width:230px">${optList(ctOpts('Todos os contratos', true), F.ct)}</select>` : ''}
   ${(M.filtros || []).map(f => `<select data-fl="${f.k}"><option value="">${esc(f.l)}: todos</option>${optList(typeof f.opts === 'function' ? f.opts() : f.opts, F[f.k])}</select>`).join('')}
   <span class="sp"></span><span id="ck_batch"></span>${exportMenu()}<button class="btn p" id="ck_new">${icon('plus')} ${esc(M.novo || 'Novo')}</button></div><div id="ck_tbl"></div>`;
   const draw = () => {
